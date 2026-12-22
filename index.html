@@ -118,6 +118,20 @@
     padding: 6px 4px; border-radius: 3px; cursor: pointer; font-size: 11.5px; text-align: center;
     transition: border-color .15s, background .15s, color .15s;
   }
+  .stage-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0 8px 0; }
+  .stage-btn { background: #101010; border: 1px solid #2c2c2c; color: #aaa; font-family: var(--mono); font-size: 10.5px; padding: 5px 4px; border-radius: 3px; cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+  .stage-btn:hover:not(:disabled) { border-color: #666; color: #fff; }
+  .stage-btn.active { border-color: var(--bone); background: #222; color: #fff; font-weight: 700; }
+  .stage-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .stage-btn.sp { border-color: #552828; color: #e2a4a4; }
+  .stage-btn.sp.active { border-color: #d95353; background: #2c1212; color: #ffd4d4; }
+  .true-ending-box { background: #f3f6f8 !important; color: #161a1d !important; border-color: #cfd8df !important; box-shadow: 0 0 60px rgba(255,255,255,0.45) !important; }
+  .true-ending-box h2 { color: #0e1318 !important; text-shadow: none !important; }
+  .true-ending-box p { color: #2d3740 !important; }
+  .true-ending-box .intel-row { border-color: #d0d8de !important; color: #1f2830 !important; }
+  .true-ending-box .btn { background: #1c242b; color: #fff; border-color: #1c242b; }
+  .story-note { margin-top: 10px; padding: 9px 11px; border-left: 2px solid #555; background: rgba(255,255,255,0.03); font-size: 12px; color: #b8b8b8; line-height: 1.5; font-style: italic; }
+  .true-ending-box .story-note { background: rgba(0,0,0,0.04); border-left-color: #3a4a58; color: #2b3842; }
   .diff-btn.active { border-color: var(--bone); background: #202020; color: #fff; font-weight: 600; }
   .diff-btn[data-diff="hell"].active { border-color: var(--accent); background: #300f0f; color: #ffd4d4; }
 
@@ -664,6 +678,12 @@
       <button type="button" class="diff-btn" data-diff="hard">ยาก</button>
       <button type="button" class="diff-btn" data-diff="hell">นรก</button>
     </div>
+    <div class="stage-bar" id="stage-bar">
+      <button type="button" class="stage-btn active" data-stage="campaign">คืน 1–5</button>
+      <button type="button" class="stage-btn sp" data-stage="sp6" disabled>🔒 SP-6</button>
+      <button type="button" class="stage-btn sp" data-stage="sp7" disabled>🔒 SP-7</button>
+      <button type="button" class="stage-btn" data-stage="endless" disabled>🔒 ENDLESS</button>
+    </div>
 
     <div class="tiny-note" style="margin-bottom:4px;">การแบ่งหน้าที่:</div>
     <div class="seg-row">
@@ -753,6 +773,7 @@
   <div class="modal-box">
     <h2 id="end-title">06:00 AM — รอดตาย!</h2>
     <p id="end-desc"></p>
+    <div class="story-note" id="end-story-note" style="display:none;"></div>
     <div id="end-stats" class="intel-chips" style="margin:10px 0 14px 0;"></div>
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       <button type="button" class="btn" id="btn-end-lobby">กลับหน้าเริ่มเกม</button>
@@ -989,6 +1010,22 @@
       o.connect(g); g.connect(dest); o.start(now); o.stop(now + 0.56);
     }
   }
+  function playEkgEnding() {
+    if (muted) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    ["ambient", "tension"].forEach(k => { if (externalSfx[k]) try { externalSfx[k].pause(); } catch (_) {} });
+    const now = audioCtx.currentTime;
+    [0.15, 1.35, 2.55, 3.75].forEach(off => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = 1040;
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.linearRampToValueAtTime(0.14, now + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.22);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now + off); o.stop(now + off + 0.24);
+    });
+  }
   function triggerBlackout() {
     const bo = $("blackout-overlay");
     if (!bo) return;
@@ -1138,6 +1175,32 @@
   }
 
   // ===== STATE =====
+  const STORY_LOGS = {
+    1: "บันทึกกะดึก (คืน 1/5) • 14 ต.ค. — ยินดีต้อนรับเข้าเวร 00:00–06:00 ระบบแยกห้องทำงานปกติ ห้ามเปิดไมค์สื่อสารระหว่างจุด",
+    2: "บันทึกกะดึก (คืน 2/5) • 14 ต.ค. — วันที่บนกล้องวงจรปิดค้างอยู่ที่ 14 ต.ค. อีกแล้ว ช่างยังไม่เข้ามาแก้... คืนนี้อย่าละสายตาจากจอ",
+    3: "บันทึกกะดึก (คืน 3/5) • 14 ต.ค. — คำเตือนระบบ: หากสัญญาณจากจุดใดจุดหนึ่งขาดหายเกินกำหนด การเชื่อมต่อทั้ง 3 จุดจะถูกตัดพร้อมกัน",
+    4: "บันทึกกะดึก (คืน 4/5) • 14 ต.ค. — กลิ่นน้ำยาฆ่าเชื้อจากชั้นใต้ดินแรงผิดปกติ ถ้าได้ยินเสียงคนเรียกชื่อจากอีกฝั่งประตู ให้เช็กแฟ้มก่อนเสมอ",
+    5: "บันทึกกะดึก (คืน 5/5) • 14 ต.ค. — คืนสุดท้ายของรอบเวรนี้แล้ว ประคองสัญญาณให้ถึง 06:00 AM แล้วทุกคนจะได้กลับบ้านสักที",
+    6: "SPECIAL NIGHT 6 // กะล่วงเวลา • 14 ต.ค. — ทุกคนยังไม่ออกจากจุดประจำการ... ไฟเพดานคืนนี้สว่างขาวแปลกๆ เหมือนมีเสียงเคาะกระจกเบาๆ จากอีกฝั่ง",
+    7: "SPECIAL NIGHT 7 // คืนสุดท้าย • 14 ต.ค. — สัญญาณทั้ง 10 สายแทรกเข้ามาพร้อมกันหมดแล้ว อย่าปล่อยให้ไฟดับก่อน 06:00 AM",
+  };
+  let progress = { maxCleared: 0, endlessUnlocked: false };
+  try { const pr = localStorage.getItem("find_anomaly_prog_v9"); if (pr) progress = JSON.parse(pr); } catch (_) {}
+  function saveProgress() {
+    try { localStorage.setItem("find_anomaly_prog_v9", JSON.stringify(progress)); } catch (_) {}
+    updateStageButtons();
+  }
+  let selectedStage = "campaign";
+  function updateStageButtons() {
+    const b6 = document.querySelector('.stage-btn[data-stage="sp6"]');
+    const b7 = document.querySelector('.stage-btn[data-stage="sp7"]');
+    const be = document.querySelector('.stage-btn[data-stage="endless"]');
+    if (!b6) return;
+    b6.disabled = progress.maxCleared < 5; b6.textContent = progress.maxCleared >= 5 ? "SP-6" : "🔒 SP-6";
+    b7.disabled = progress.maxCleared < 6; b7.textContent = progress.maxCleared >= 6 ? "SP-7" : "🔒 SP-7";
+    be.disabled = !progress.endlessUnlocked; be.textContent = progress.endlessUnlocked ? "ENDLESS" : "🔒 ENDLESS";
+    document.querySelectorAll(".stage-btn").forEach(b => b.classList.toggle("active", b.dataset.stage === selectedStage));
+  }
   let state = null, myRole = "cam", mode = "solo", roomCode = "", useAI = true;
   let selectedDiff = "normal", randomRoles = false;
   let loopTimer = null, tickCount = 0, phoneOpen = false, unreadCount = 0, activePhoneTab = "chat";
@@ -1155,7 +1218,7 @@
   function makeNightState(nightNum, difficulty = "normal", isPractice = false) {
     const cfg = DIFFS[difficulty] || DIFFS.normal;
     const shuffled = [...ANOMALY_POOL].sort(() => Math.random() - 0.5);
-    const count = isPractice ? 5 : Math.min(10, cfg.baseCount + (nightNum - 1));
+    const count = isPractice ? 5 : (nightNum === 7 ? 10 : Math.min(10, cfg.baseCount + (nightNum - 1)));
     const chosen = shuffled.slice(0, count);
 
     const anomalies = {};
@@ -1182,7 +1245,8 @@
       offlineCams: [], routeCooldown: 0, baseVentThreat: null, baseVentTimer: 0, humanCooldown: 24,
       noteText: `[NIGHT ${nightNum} // All Note]\n- สังเกตอาการผีเมื่อโดนสิ่งของ แล้วจดไว้ให้เพื่อนอ่าน\n`,
       noteCorrupted: false,
-      chat: [{ t: "00:00", sender: "ระบบเวรยาม", kind: "system", text: `เริ่มเวร NIGHT ${nightNum} (${cfg.th}) — ตรวจพบสัญญาณแปลกปลอมในอาคาร` }],
+      sp6CueSent: false,
+      chat: [{ t: "00:00", sender: "ระบบเวรยาม", kind: "system", text: STORY_LOGS[nightNum] || `ENDLESS NIGHT ${nightNum} (${cfg.th}) — สัญญาณวนซ้ำไม่สิ้นสุด 14 ต.ค.` }],
       endReason: "", scareGhost: "yuki",
       stats: { itemsUsed: 0, calmed: 0, enraged: 0, doorsBlocked: 0, spoofs: 0, humansHelped: 0, camerasFixed: 0 },
     };
@@ -1507,6 +1571,10 @@
     if (tickCount > 10 && tickCount % 44 === 0 && Math.random() < 0.65) {
       playSpatialSfx("whisper", (Math.random() * 1.7 - 0.85));
     }
+    if (state.night === 6 && !state.sp6CueSent && state.timeSec >= state.durationSec * 0.48) {
+      state.sp6CueSent = true;
+      pushChat("สัญญาณแทรก", "…ได้ยินเสียงข้างนอกไหม? เหมือนไฟห้องนี้กำลังสว่างขึ้นเรื่อยๆ ลองกะพริบตาดูสิ…", "system");
+    }
     if (state.humanCooldown > 0) state.humanCooldown -= dt;
 
     if (state.humanCooldown <= 0 && !state.isPractice) {
@@ -1665,15 +1733,52 @@
   }
   function showEndModal() {
     const won = state.phase === "won";
-    $("end-title").textContent = won ? `06:00 AM — รอดตายคืนที่ ${state.night}!` : "เกมโอเวอร์ — โดนอโนมาลี่เล่นงาน";
-    $("end-title").style.color = won ? "#cfe3cf" : "#ff9b9b";
-    $("end-desc").textContent = won ? "ทีมยามกะดึกรอดพ้นคืนนี้มาได้ คืนถัดไปจะยิ่งอันตรายขึ้น!" : `บันทึกสุดท้าย: ${state.endReason}`;
+    const box = $("modal-end").querySelector(".modal-box");
+    const noteEl = $("end-story-note");
+    box.classList.remove("true-ending-box");
+    noteEl.style.display = "none";
+
+    if (won && !state.isPractice) {
+      if (state.night > progress.maxCleared) progress.maxCleared = Math.min(7, state.night);
+      if (state.night >= 7) progress.endlessUnlocked = true;
+      saveProgress();
+    }
+
+    if (won && state.night === 7) {
+      box.classList.add("true-ending-box");
+      playEkgEnding();
+      $("end-title").textContent = "06:00 AM — TRUE ENDING";
+      $("end-title").style.color = "#0e1318";
+      $("end-desc").textContent = "“สัญญาณชีพเตียง 01, 02 และ 03 กลับมาคงที่แล้ว… พวกคุณหลับไป 7 คืนเต็มๆ”";
+      noteEl.style.display = "block";
+      noteEl.textContent = "ปลดล็อคโหมด ENDLESS แล้ว — หรือว่า… คุณยังไม่ตื่นจริง?";
+      $("btn-end-next").textContent = "เข้าสู่โหมด ENDLESS (คืนที่ 8)";
+    } else if (won && state.night === 5) {
+      $("end-title").textContent = "06:00 AM — NORMAL ENDING (ครบ 5 คืน)";
+      $("end-title").style.color = "#cfe3cf";
+      $("end-desc").textContent = "ทีมยามกะดึกผ่านรอบสัญญา 5 คืนเรียบร้อยแล้ว!";
+      noteEl.style.display = "block";
+      noteEl.textContent = "บันทึกอัตโนมัติ (14 ต.ค.): ผู้ประจำการทั้ง 3 จุดยังไม่ตอบสนองต่อแสงไฟตอน 06:00 AM — ขยายเวลาเฝ้าระวังเพิ่มอีก 2 คืน (ปลดล็อค Special คืนที่ 6)";
+      $("btn-end-next").textContent = "ลุย Special คืนที่ 6";
+    } else if (won && state.night === 6) {
+      $("end-title").textContent = "06:00 AM — ผ่าน Special คืนที่ 6!";
+      $("end-title").style.color = "#cfe3cf";
+      $("end-desc").textContent = "ปลดล็อค Special คืนที่ 7 (คืนสุดท้าย — อโนมาลี่ครบ 10 ตน)";
+      noteEl.style.display = "block";
+      noteEl.textContent = "บันทึกแทรก: กระจกหน้าห้องเริ่มขุ่นเป็นฝ้า... สัญญาณทั้ง 10 สายกำลังบีบเข้ามาพร้อมกันในคืนสุดท้าย";
+      $("btn-end-next").textContent = "ลุย Special คืนที่ 7 (คืนสุดท้าย)";
+    } else {
+      $("end-title").textContent = won ? `06:00 AM — รอดตายคืนที่ ${state.night}!` : "เกมโอเวอร์ — โดนอโนมาลี่เล่นงาน";
+      $("end-title").style.color = won ? "#cfe3cf" : "#ff9b9b";
+      $("end-desc").textContent = won ? "ทีมยามกะดึกรอดพ้นคืนนี้มาได้ คืนถัดไปจะยิ่งอันตรายขึ้น!" : `บันทึกสุดท้าย: ${state.endReason}`;
+      $("btn-end-next").textContent = won ? `ลุยคืนที่ ${state.night + 1}` : `ลองคืนที่ ${state.night} ใหม่`;
+    }
+
     $("end-stats").innerHTML = `
       <div class="intel-row"><span>สิ่งของที่ใช้</span><strong>${state.stats.itemsUsed} ครั้ง</strong></div>
       <div class="intel-row"><span>ทำให้อโนมาลี่สงบลง</span><strong>${state.stats.calmed} ครั้ง</strong></div>
       <div class="intel-row"><span>เผลอทำให้อโนมาลี่โกรธ</span><strong>${state.stats.enraged} ครั้ง</strong></div>
       <div class="intel-row"><span>กันประตู/แอร์ได้</span><strong>${state.stats.doorsBlocked} ครั้ง</strong></div>`;
-    $("btn-end-next").textContent = won ? `ลุยคืนที่ ${state.night + 1}` : `ลองคืนที่ ${state.night} ใหม่`;
     $("modal-end").classList.add("open");
   }
 
@@ -1691,7 +1796,7 @@
 
   function renderAll() {
     if (!state) return;
-    $("hud-night").textContent = state.isPractice ? "TRAINING" : `NIGHT ${state.night}`;
+    $("hud-night").textContent = state.isPractice ? "TRAINING" : (state.night === 6 ? "SPECIAL 6" : (state.night === 7 ? "FINAL 7" : (state.night >= 8 ? `ENDLESS ${state.night}` : `NIGHT ${state.night}/5`)));
     $("hud-diff").textContent = lang === "th" ? DIFFS[state.difficulty].th : DIFFS[state.difficulty].en;
     $("hud-clock").textContent = fmtClock(state.timeSec, state.durationSec);
     $("phone-time").textContent = fmtClock(state.timeSec, state.durationSec).replace(" AM", "");
@@ -1909,7 +2014,18 @@
   $("btn-note-stamp").addEventListener("click", () => { if (!state) return; $("all-note-area").value += `\n[${fmtClock(state.timeSec, state.durationSec)}] `; handleAction({ type: "noteUpdate", text: $("all-note-area").value }); });
   $("btn-note-clean").addEventListener("click", () => handleAction({ type: "noteClean" }));
 
-  $("nav-solo").addEventListener("click", () => { mode = "solo"; useAI = $("chk-ai").checked; startNight(1, false); });
+  function getStartNightNum() {
+    if (selectedStage === "sp6" && progress.maxCleared >= 5) return 6;
+    if (selectedStage === "sp7" && progress.maxCleared >= 6) return 7;
+    if (selectedStage === "endless" && progress.endlessUnlocked) return 8;
+    return 1;
+  }
+  document.querySelectorAll(".stage-btn").forEach(b => b.addEventListener("click", () => {
+    if (b.disabled) return;
+    selectedStage = b.dataset.stage;
+    updateStageButtons();
+  }));
+  $("nav-solo").addEventListener("click", () => { mode = "solo"; useAI = $("chk-ai").checked; startNight(getStartNightNum(), false); });
   $("nav-practice").addEventListener("click", () => { mode = "solo"; useAI = true; startNight(1, true); });
   $("nav-coop").addEventListener("click", () => $("modal-coop").classList.add("open"));
   $("btn-close-coop").addEventListener("click", () => $("modal-coop").classList.remove("open"));
@@ -1924,12 +2040,12 @@
     if (droneGain) droneGain.gain.value = muted ? 0 : 0.04;
     $("modal-settings").classList.remove("open");
   });
-  $("btn-reset-save").addEventListener("click", () => { seenAnomalies = []; try { localStorage.removeItem("find_anomaly_seen_v4"); } catch (_) {} $("hud-lobby-dex").textContent = "สมุดผี 0/10 ตน"; renderBestiary(); });
+  $("btn-reset-save").addEventListener("click", () => { seenAnomalies = []; try { localStorage.removeItem("find_anomaly_seen_v4"); localStorage.removeItem("find_anomaly_prog_v9"); progress = { maxCleared: 0, endlessUnlocked: false }; selectedStage = "campaign"; updateStageButtons(); } catch (_) {} $("hud-lobby-dex").textContent = "สมุดผี 0/10 ตน"; renderBestiary(); });
 
   document.querySelectorAll("#lobby-roles .role-pick").forEach(b => b.addEventListener("click", () => { myRole = b.dataset.role; updateLobbyUI(); }));
   $("btn-host-room").addEventListener("click", hostRoom);
   $("btn-join-room").addEventListener("click", joinRoom);
-  $("btn-start-coop").addEventListener("click", () => { if (mode === "host") { useAI = $("chk-ai").checked; startNight(1, false); } });
+  $("btn-start-coop").addEventListener("click", () => { if (mode === "host") { useAI = $("chk-ai").checked; startNight(getStartNightNum(), false); } });
 
   document.querySelectorAll(".role-tab").forEach(t => t.addEventListener("click", () => { if (mode !== "solo") return; myRole = t.dataset.switch; playSfx("cam"); renderAll(); }));
   $("item-cam-flash").addEventListener("click", () => handleAction({ type: "useCamItem", item: "flash" }));
@@ -1977,7 +2093,7 @@
   });
 
   // ===== INIT & LOADING =====
-  buildControls(); applyLang(); updateLobbyUI();
+  buildControls(); applyLang(); updateLobbyUI(); updateStageButtons();
   $("hud-lobby-dex").textContent = `สมุดผี ${seenAnomalies.length}/10 ตน`;
   let pct = 0;
   const loadTimer = setInterval(() => {
