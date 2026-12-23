@@ -222,6 +222,34 @@
     97% { filter: grayscale(1) contrast(1.26) brightness(0.84); }
   }
   .cctv-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; mix-blend-mode: normal; opacity: 0.92; image-rendering: pixelated; }
+  .viewport-img.staring-back { animation: stareCreep 1.1s steps(4) infinite !important; }
+  @keyframes stareCreep {
+    0% { filter: grayscale(1) contrast(1.45) brightness(0.78); }
+    25% { filter: grayscale(1) contrast(1.75) brightness(0.62); }
+    50% { filter: grayscale(1) contrast(1.38) brightness(0.88); }
+    75% { filter: grayscale(1) contrast(1.85) brightness(0.55); }
+    100% { filter: grayscale(1) contrast(1.45) brightness(0.78); }
+  }
+  .subliminal-flash {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    pointer-events: none; z-index: 8; opacity: 0;
+    filter: grayscale(1) contrast(2.2) brightness(0.85);
+    mix-blend-mode: lighten;
+  }
+  .subliminal-flash.show { opacity: 0.44; }
+  .hold-overlay {
+    position: absolute; inset: 0; z-index: 12; display: none; flex-direction: column;
+    align-items: center; justify-content: center; pointer-events: none;
+    background: radial-gradient(circle, rgba(0,0,0,0.55) 15%, rgba(0,0,0,0.95) 85%);
+    padding: 16px; text-align: center;
+  }
+  .hold-overlay.show { display: flex; }
+  .hold-title { font-family: var(--mono); font-size: 13px; letter-spacing: 1.5px; color: #f0d8d8; text-shadow: 0 0 10px #000; margin-bottom: 10px; }
+  .hold-bar-wrap { width: min(260px, 75%); height: 8px; background: rgba(255,255,255,0.12); border: 1px solid #666; border-radius: 2px; overflow: hidden; }
+  .hold-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #8b1e1e, #e04848); transition: width 0.05s linear; }
+  .hold-sub { font-size: 11px; color: #a88; margin-top: 8px; font-family: var(--font-body); }
+  .hold-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .hold-btn.holding { border-color: #d94c4c !important; box-shadow: 0 0 12px rgba(200,40,40,0.55) !important; background: #2a1010 !important; }
   .viewport-img.flash-burst { filter: grayscale(1) brightness(3.4) contrast(1.5) !important; }
   .viewport-img.power-out { filter: grayscale(1) brightness(0.08) contrast(1.4) !important; }
   .viewport-wrap.enrage-shake { animation: enrageShake 0.22s steps(2) 4; }
@@ -492,6 +520,12 @@
         <div class="ghost-layer" id="vp-ghost-layer"></div>
         <canvas id="cctv-fx" class="cctv-fx" width="320" height="180"></canvas>
         <div class="static-overlay" id="static-overlay"></div>
+        <img id="subliminal-flash" class="subliminal-flash" alt="">
+        <div class="hold-overlay" id="hold-overlay">
+          <div class="hold-title" id="hold-title">กำลังดำเนินการ...</div>
+          <div class="hold-bar-wrap"><div class="hold-bar-fill" id="hold-bar-fill"></div></div>
+          <div class="hold-sub" id="hold-sub">กดค้างไว้ ห้ามปล่อยมือ</div>
+        </div>
         <div class="blackout-overlay" id="blackout-overlay"></div>
         <div class="no-signal-box" id="no-signal-box" style="display:none;"><strong style="font-size:16px; letter-spacing:2px;">NO SIGNAL // กล้องดับ</strong><span style="font-size:12px; color:#aaa; margin-top:6px;">แจ้งคนคุมชั้นใต้ดินให้กดรีบูตตู้เซิร์ฟเวอร์</span></div>
 
@@ -534,7 +568,7 @@
           <span id="power-label">ไฟกล้อง</span>
           <div class="power-bar"><div class="power-fill" id="power-fill" style="width:100%"></div></div>
           <span id="power-num">100%</span>
-          <button type="button" class="btn" id="btn-breaker" style="padding:3px 8px; font-size:11px;">รีเซ็ตไฟ</button>
+          <button type="button" class="btn hold-btn" id="btn-breaker" style="padding:3px 8px; font-size:11px;">รีเซ็ตไฟ</button>
         </div>
 
         <!-- Role 1: CCTV -->
@@ -568,7 +602,7 @@
               <span class="name" id="lbl-light">ไฟฉายส่อง</span>
               <span class="sub" id="st-light">ปิด</span>
             </button>
-            <button type="button" class="item-card" id="item-door-peek">
+            <button type="button" class="item-card hold-btn" id="item-door-peek">
               <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
               <span class="name" id="lbl-peek">ตาแมวส่องใกล้</span>
               <span class="sub" id="st-peek">ปกติ</span>
@@ -603,7 +637,7 @@
           <div class="base-coop-bar">
             <button type="button" class="base-coop-btn" id="btn-route-cam">⚡ โอนไฟ → กล้อง</button>
             <button type="button" class="base-coop-btn" id="btn-route-door">⚡ โอนไฟ → ประตู</button>
-            <button type="button" class="base-coop-btn" id="btn-reboot-cams">🔧 รีบูตกล้องดับ (0)</button>
+            <button type="button" class="base-coop-btn hold-btn" id="btn-reboot-cams">🔧 รีบูตกล้องดับ (0)</button>
           </div>
           <div style="display:flex; justify-content:flex-end; margin-top:6px;">
             <button type="button" class="btn" id="btn-base-reload" style="font-size:11.5px; padding:4px 9px;">↻ บรรจุกระสุนใหม่</button>
@@ -925,8 +959,49 @@
       externalSfx.tension.play().catch(() => {});
     }
   }
+  let deadSilenceUntil = 0, lastSilenceAt = 0, lastSubliminalAt = 0, ghostStareTicks = 0, lastStareCam = -1;
+  function triggerDeadSilence(ms = 2600, falseAlarm = false) {
+    const now = Date.now();
+    if (now < deadSilenceUntil || now - lastSilenceAt < 18000) return;
+    deadSilenceUntil = now + ms;
+    lastSilenceAt = now;
+    if (externalSfx.ambient) try { externalSfx.ambient.volume = 0; } catch (_) {}
+    if (externalSfx.tension) try { externalSfx.tension.volume = 0; } catch (_) {}
+    if (droneGain) droneGain.gain.value = 0;
+    const pan = Math.random() < 0.5 ? -0.95 : 0.95;
+    setTimeout(() => {
+      if (!state || state.phase !== "playing") return;
+      playSpatialSfx(falseAlarm ? "knock" : (Math.random() < 0.55 ? "breath" : "whisper"), pan);
+    }, 620);
+    if (!falseAlarm) {
+      setTimeout(() => {
+        if (!state || state.phase !== "playing") return;
+        playSpatialSfx("step", pan * 0.65);
+      }, 1550);
+    }
+  }
+  function triggerSubliminal(gid) {
+    const now = Date.now();
+    if (now - lastSubliminalAt < 4500) return;
+    lastSubliminalAt = now;
+    const el = $("subliminal-flash");
+    if (!el) return;
+    const keys = Object.keys(JUMPSCARE_IMG);
+    const pick = gid && JUMPSCARE_IMG[gid] ? gid : keys[Math.floor(Math.random() * keys.length)];
+    el.src = JUMPSCARE_IMG[pick];
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 68);
+  }
   function updateTensionAudio() {
     if (muted || !audioUnlocked) return;
+    if (Date.now() < deadSilenceUntil) {
+      if (externalSfx.ambient) try { externalSfx.ambient.volume = 0; } catch (_) {}
+      if (externalSfx.tension) try { externalSfx.tension.volume = 0; } catch (_) {}
+      if (droneGain) droneGain.gain.value = 0;
+      return;
+    } else if (externalSfx.ambient && externalSfx.ambient.volume < 0.34) {
+      try { externalSfx.ambient.volume = Math.min(0.36, externalSfx.ambient.volume + 0.04); } catch (_) {}
+    }
     let danger = 0;
     if (state && state.phase === "playing") {
       const list = Object.values(state.anomalies || {});
@@ -1025,6 +1100,14 @@
         const g = audioCtx.createGain(); g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
         src.connect(bp); bp.connect(g); g.connect(dest); src.start(now);
       }
+    } else if (kind === "step") {
+      [0, 0.38].forEach((off, idx) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(idx === 0 ? 74 : 62, now + off);
+        o.frequency.exponentialRampToValueAtTime(28, now + off + 0.14);
+        g.gain.setValueAtTime(0.28, now + off); g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.16);
+        o.connect(g); g.connect(dest); o.start(now + off); o.stop(now + off + 0.17);
+      });
     } else if (kind === "flicker") {
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
       o.type = "sawtooth"; o.frequency.setValueAtTime(60, now);
@@ -1155,6 +1238,15 @@
     { sender: "คนดูกล้อง", text: "C01 ปลอดภัยแล้ว ปิดไฟทั้งหมดได้เลยนะ" },
     { sender: "คนควบคุมชั้นใต้ดิน", text: "ฉันเห็นคนข้างหลังโต๊ะเธอ... อย่าหันไปมอง" },
     { sender: "คนดูกล้อง", text: "ยิงแฟลชใส่เงาในกล้องเลย เดี๋ยวมันก็หายไปเอง" },
+  ];
+  const MIMIC_MSGS = [
+    { role: "cam",  sender: "คนดูกล้อง", text: "กล้อง 2 เคลียร์แล้วนะ เปิดประตูรับคนได้เลย" },
+    { role: "cam",  sender: "คนดูกล้อง", text: "ท่อแอร์เงียบแล้ว ไม่ต้องล็อคก็ได้ เปลืองไฟ" },
+    { role: "door", sender: "คนควบคุมประตู", text: "หน้าประตูไม่มีใครแล้ว ฉันปิดไฟประหยัดแบตนะ" },
+    { role: "door", sender: "คนควบคุมประตู", text: "มีคนมาเคาะแต่ดูแล้วคนจริง เดี๋ยวฉันเปิดให้นะ" },
+    { role: "base", sender: "คนควบคุมชั้นใต้ดิน", text: "ข้างล่างเคลียร์แล้ว ไม่ต้องส่องกล้อง 8 ก็ได้" },
+    { role: "base", sender: "คนควบคุมชั้นใต้ดิน", text: "อย่าเพิ่งยิงนะ ฉันกำลังเดินไปดูตู้ไฟเอง" },
+    { role: "cam",  sender: "คนดูกล้อง", text: "เหมือนไฟจะพอแล้ว เดี๋ยวฉันกดแฟลชไล่ให้เอง" },
   ];
   const CORRUPT_NOTES = [
     "\n[???] อย่าเชื่อข้อความด้านบน มันอยู่ในช่องแอร์แล้ว",
@@ -1470,7 +1562,10 @@
     if (!state || state.phase !== "playing") return;
     if (action.type === "setCam") {
       state.currentCam = action.cam;
-      if (!fromRemote) { triggerStatic(); playSfx("cam"); }
+      if (!fromRemote) {
+        triggerStatic(); playSfx("cam");
+        if (Math.random() < (state.night >= 2 ? 0.14 : 0.08)) triggerSubliminal();
+      }
     } else if (action.type === "useCamItem") {
       const k = action.item;
       if (state.cd[k] > 0 || state.power.cam < 5) return;
@@ -1499,6 +1594,15 @@
       if (d.peek && d.threat) {
         if (!fromRemote) playSpatialSfx("breath", doorPan(state.selectedDoor));
         triggerItemOnTargets("peek", [state.anomalies[d.threat]].filter(Boolean), fromRemote);
+      }
+    } else if (action.type === "setPeek") {
+      const d = state.doors[state.selectedDoor]; if (!d) return;
+      if (d.peek !== Boolean(action.on)) {
+        d.peek = Boolean(action.on);
+        if (d.peek && !d.closed && (d.threat || d.visitor)) {
+          if (!fromRemote) playSpatialSfx("breath", doorPan(state.selectedDoor));
+          if (d.threat) triggerItemOnTargets("peek", [state.anomalies[d.threat]].filter(Boolean), fromRemote);
+        }
       }
     } else if (action.type === "toggleClose") {
       const d = state.doors[state.selectedDoor]; if (!d || state.power.door <= 0) return;
@@ -1665,6 +1769,19 @@
     if (state.anomalies.ren && tickCount > 12 && tickCount % 42 === 0 && Math.random() < cfg.spoofRate) {
       const f = SPOOF_MSGS[Math.floor(Math.random() * SPOOF_MSGS.length)];
       state.stats.spoofs++; pushChat(f.sender, f.text, "spoof");
+    }
+    // Co-op Paranoia: believable Mimic Teammate message (looks 100% like a real teammate!)
+    if (tickCount > 24 && tickCount % 58 === 0 && (state.night >= 2 || state.anomalies.ren) && Math.random() < Math.min(0.85, cfg.spoofRate + 0.15)) {
+      const pool = MIMIC_MSGS.filter(m => m.role !== myRole);
+      const pick = pool[Math.floor(Math.random() * pool.length)] || MIMIC_MSGS[0];
+      state.stats.spoofs++;
+      pushChat(pick.sender, pick.text, "peer");
+    }
+    // Dead Silence dread before high-danger strike or false-alarm mindgame
+    if (tickCount > 18 && tickCount % 16 === 0) {
+      const maxP = Object.values(state.anomalies).reduce((m, a) => Math.max(m, a.progress || 0), 0);
+      if (maxP >= 72 && Math.random() < 0.42) triggerDeadSilence(2600, false);
+      else if (state.night >= 2 && Math.random() < 0.08) triggerDeadSilence(2200, true);
     }
     if (state.anomalies.misaki && tickCount > 16 && tickCount % 50 === 0 && Math.random() < cfg.spoofRate) {
       state.noteText += CORRUPT_NOTES[Math.floor(Math.random() * CORRUPT_NOTES.length)];
@@ -1844,7 +1961,7 @@
     $("power-fill").style.width = `${pwr}%`;
     $("power-fill").style.background = pwr < 25 ? "var(--accent)" : (pwr < 50 ? "#cbb07a" : "#d0d0d0");
     $("btn-breaker").disabled = state.breakerCooldown[myRole] > 0;
-    $("btn-breaker").textContent = state.breakerCooldown[myRole] > 0 ? `${Math.ceil(state.breakerCooldown[myRole])}s` : "รีเซ็ตไฟ";
+    $("btn-breaker").textContent = state.breakerCooldown[myRole] > 0 ? `${Math.ceil(state.breakerCooldown[myRole])}s` : "กดค้างรีเซ็ตไฟ";
 
     const vpImg = $("vp-img"), ghostLayer = $("vp-ghost-layer"), vb = $("visitor-badge");
     vpImg.classList.remove("zoom-peek", "power-out", "ghost-present");
@@ -1875,19 +1992,29 @@
         const primary = ghostsHere.slice().sort((a, b) => b.progress - a.progress)[0];
         const prox = Math.min(1, primary.progress / 100);
         targetSrc = SCENE_IMG[primary.id] || ROOM_IMG[c.room];
-        vpImg.style.transform = `scale(${(1 + prox * 0.095).toFixed(3)})`;
+        if (lastStareCam === c.id) ghostStareTicks++; else { lastStareCam = c.id; ghostStareTicks = 1; }
+        const isStaringBack = ghostStareTicks >= 7 || prox >= 0.65;
+        vpImg.style.transform = `scale(${(1 + prox * 0.11 + (isStaringBack ? 0.045 : 0)).toFixed(3)})`;
         vpImg.classList.add("ghost-present");
+        vpImg.classList.toggle("staring-back", isStaringBack);
+        if (ghostStareTicks === 8) triggerSubliminal(primary.id);
         cctvThreatLevel = Math.max(cctvThreatLevel, 0.35 + prox * 0.65);
-      } else lastCamGhostKey = "";
+      } else {
+        lastCamGhostKey = ""; ghostStareTicks = 0; lastStareCam = -1;
+        vpImg.classList.remove("staring-back");
+      }
       if (vpImg.getAttribute("data-src") !== targetSrc) { vpImg.src = targetSrc; vpImg.setAttribute("data-src", targetSrc); }
       $("vp-title").textContent = `${c.code} // ${c.name}`;
       $("vp-sub").textContent = `REC • ${fmtClock(state.timeSec, state.durationSec)}`;
-      $("vp-status-left").textContent = ghostsHere.length ? "ตรวจพบร่างผิดปกติ" : "พื้นที่สงบ";
+      // UI Gaslighting: on Night 2+ (or Hard/Hell), HUD calmly lies "พื้นที่สงบ" when ghost is lurking under 58% progress!
+      const gaslightCalm = ghostsHere.length > 0 && (state.night >= 2 || diff === "hard" || diff === "hell") && ghostsHere.every(g => g.progress < 58);
+      $("vp-status-left").textContent = (ghostsHere.length && !gaslightCalm) ? "ตรวจพบร่างผิดปกติ" : "พื้นที่สงบ";
       $("vp-status-right").textContent = `PWR: ${Math.round(state.power.cam)}%`;
       document.querySelectorAll("#cam-buttons button").forEach(b => {
         const cid = Number(b.dataset.cam);
         const isOff = state.offlineCams.includes(cid);
-        const gh = !isOff && Object.values(state.anomalies).some(a => a.cam === cid && a.progress >= 25 && a.id !== "kage" && a.id !== "kaori");
+        const hideCamWarn = (state.night >= 3 || diff === "hard" || diff === "hell");
+        const gh = !isOff && !hideCamWarn && Object.values(state.anomalies).some(a => a.cam === cid && a.progress >= 25 && a.id !== "kage" && a.id !== "kaori");
         b.classList.toggle("offline", isOff);
         b.classList.toggle("btn-on", cid === state.currentCam);
         b.classList.toggle("btn-active", gh && cid !== state.currentCam);
@@ -1931,7 +2058,7 @@
         meta.textContent = info.closed ? "ล็อค" : (hasKnock ? (d.isVent ? "ขูด!" : "เคาะ!") : (info.light ? "ไฟเปิด" : "เปิด"));
       });
       $("item-door-light").classList.toggle("on", sd.light); $("st-light").textContent = sd.light ? "เปิดอยู่" : "ปิด";
-      $("item-door-peek").classList.toggle("on", sd.peek); $("st-peek").textContent = sd.peek ? "ส่องใกล้" : "ปกติ";
+      $("item-door-peek").classList.toggle("on", sd.peek); $("st-peek").textContent = sd.peek ? "กำลังเพ่ง..." : "กดค้างส่อง";
       $("item-door-seal").classList.toggle("armed", sd.closed); $("st-seal").textContent = sd.closed ? "ล็อคอยู่" : "เปิดอยู่";
 
     } else if (myRole === "base") {
@@ -1960,7 +2087,7 @@
       $("btn-route-door").textContent = rc > 0 ? `โอนไฟ (${rc}s)` : "⚡ โอนไฟ → ประตู";
       $("btn-reboot-cams").disabled = state.offlineCams.length === 0;
       $("btn-reboot-cams").classList.toggle("warn", state.offlineCams.length > 0);
-      $("btn-reboot-cams").textContent = `🔧 รีบูตกล้องดับ (${state.offlineCams.length})`;
+      $("btn-reboot-cams").textContent = `🔧 กดค้างรีบูตกล้อง (${state.offlineCams.length})`;
       $("item-base-gun").disabled = state.reloading > 0 || state.ammo <= 0;
       $("item-base-incense").disabled = state.cd.incense > 0 || state.power.base < 4;
       $("cd-incense").textContent = state.cd.incense > 0 ? `${state.cd.incense.toFixed(1)}s` : "พร้อมจุด";
@@ -2014,9 +2141,11 @@
   $("mode-role-random").addEventListener("click", () => { setRoleModeUI(true); if (mode === "host") sendNet({ kind: "lobbySync", peers: lobbyPeers, randomRoles }); });
 
   function togglePhone(force) {
+    const wasOpen = phoneOpen;
     phoneOpen = typeof force === "boolean" ? force : !phoneOpen;
     $("smartphone").classList.toggle("open", phoneOpen);
     if (phoneOpen) { unreadCount = 0; $("phone-badge").classList.remove("show"); renderPhoneChat(); }
+    else if (wasOpen && state && state.phase === "playing" && Math.random() < 0.24) { triggerSubliminal(); }
   }
   document.querySelectorAll(".phone-tab").forEach(t => {
     t.addEventListener("click", () => {
@@ -2053,7 +2182,32 @@
   $("btn-close-coop").addEventListener("click", () => $("modal-coop").classList.remove("open"));
   $("nav-bestiary").addEventListener("click", () => { renderBestiary(); $("modal-bestiary").classList.add("open"); });
   $("btn-close-bestiary").addEventListener("click", () => $("modal-bestiary").classList.remove("open"));
-  $("nav-guide").addEventListener("click", () => $("modal-guide").classList.add("open"));
+  let guideOrigHtml = null;
+  const GUIDE_GASLIGHT_LINES = [
+    "• ประตูข้างหลังคุณไม่ได้ล็อค...",
+    "• ข้อความล่าสุดในแชทไม่ใช่เพื่อนคุณพิมพ์",
+    "• มันรู้ว่าคุณกำลังเปิดคู่มือดูอยู่",
+    "• อย่าเชื่อป้ายว่าพื้นที่สงบ ลองเพ่งดูมุมมืดดีๆ"
+  ];
+  function openGuideWithGaslight() {
+    const body = document.querySelector("#modal-guide .modal-box");
+    if (body && !guideOrigHtml) guideOrigHtml = body.innerHTML;
+    if (body && guideOrigHtml) {
+      body.innerHTML = guideOrigHtml;
+      if (state && state.phase === "playing" && Math.random() < 0.65) {
+        const lis = body.querySelectorAll("li, p");
+        if (lis.length > 1) {
+          const idx = Math.floor(Math.random() * lis.length);
+          const creepy = GUIDE_GASLIGHT_LINES[Math.floor(Math.random() * GUIDE_GASLIGHT_LINES.length)];
+          lis[idx].innerHTML = `<span style="color:#d66; letter-spacing:0.5px;">${creepy}</span>`;
+        }
+      }
+      const closeBtn = $("btn-close-guide");
+      if (closeBtn) closeBtn.onclick = () => $("modal-guide").classList.remove("open");
+    }
+    $("modal-guide").classList.add("open");
+  }
+  $("nav-guide").addEventListener("click", openGuideWithGaslight);
   $("btn-close-guide").addEventListener("click", () => $("modal-guide").classList.remove("open"));
   $("nav-settings").addEventListener("click", () => $("modal-settings").classList.add("open"));
   $("btn-close-settings").addEventListener("click", () => {
@@ -2074,7 +2228,64 @@
   $("item-cam-bell").addEventListener("click", () => handleAction({ type: "useCamItem", item: "bell" }));
   $("item-cam-static").addEventListener("click", () => handleAction({ type: "useCamItem", item: "static" }));
   $("item-door-light").addEventListener("click", () => handleAction({ type: "toggleLight" }));
-  $("item-door-peek").addEventListener("click", () => handleAction({ type: "togglePeek" }));
+  // Forced Vulnerability: Hold-to-Peek (press & hold to stare through peephole; release to pull back!)
+  (function bindHoldPeek() {
+    const btn = $("item-door-peek");
+    const startPeek = e => {
+      if (e) e.preventDefault();
+      if (!state || state.phase !== "playing" || myRole !== "door") return;
+      btn.classList.add("holding");
+      handleAction({ type: "setPeek", on: true });
+    };
+    const stopPeek = () => {
+      btn.classList.remove("holding");
+      if (!state || state.phase !== "playing" || myRole !== "door") return;
+      handleAction({ type: "setPeek", on: false });
+    };
+    btn.addEventListener("pointerdown", startPeek);
+    btn.addEventListener("pointerup", stopPeek);
+    btn.addEventListener("pointerleave", stopPeek);
+    btn.addEventListener("pointercancel", stopPeek);
+  })();
+
+  // Forced Vulnerability: Hold-to-Act helper (darkening viewport + approaching footsteps while holding!)
+  function bindHoldAction(btn, durationMs, titleText, subText, canStart, onComplete) {
+    let raf = null, startAt = 0, stepPlayed = false;
+    const cancel = () => {
+      if (!raf) return;
+      cancelAnimationFrame(raf); raf = null;
+      btn.classList.remove("holding");
+      $("hold-overlay").classList.remove("show");
+      $("hold-bar-fill").style.width = "0%";
+    };
+    const start = e => {
+      if (e) e.preventDefault();
+      if (btn.disabled || !state || state.phase !== "playing" || !canStart()) return;
+      startAt = performance.now(); stepPlayed = false;
+      btn.classList.add("holding");
+      $("hold-title").textContent = titleText;
+      $("hold-sub").textContent = subText;
+      $("hold-bar-fill").style.width = "0%";
+      $("hold-overlay").classList.add("show");
+      const loop = now => {
+        const pct = Math.min(1, (now - startAt) / durationMs);
+        $("hold-bar-fill").style.width = `${Math.round(pct * 100)}%`;
+        if (!stepPlayed && pct >= 0.45) { stepPlayed = true; playSpatialSfx("step", (Math.random() < 0.5 ? -0.75 : 0.75)); }
+        if (pct >= 1) {
+          cancel();
+          onComplete();
+          return;
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    };
+    btn.addEventListener("pointerdown", start);
+    btn.addEventListener("pointerup", cancel);
+    btn.addEventListener("pointerleave", cancel);
+    btn.addEventListener("pointercancel", cancel);
+  }
+
   $("item-door-seal").addEventListener("click", () => handleAction({ type: "toggleClose" }));
   $("item-base-gun").addEventListener("click", () => handleAction({ type: "baseShoot" }));
   $("item-base-incense").addEventListener("click", () => handleAction({ type: "baseIncense" }));
@@ -2082,8 +2293,18 @@
   $("btn-base-reload").addEventListener("click", () => handleAction({ type: "baseReload" }));
   $("btn-route-cam").addEventListener("click", () => handleAction({ type: "routePower", target: "cam" }));
   $("btn-route-door").addEventListener("click", () => handleAction({ type: "routePower", target: "door" }));
-  $("btn-reboot-cams").addEventListener("click", () => handleAction({ type: "rebootCams" }));
-  $("btn-breaker").addEventListener("click", () => handleAction({ type: "breakerReset", role: myRole }));
+  bindHoldAction(
+    $("btn-reboot-cams"), 2800,
+    "🔧 กำลังรีบูตตู้เซิร์ฟเวอร์...", "กดค้างไว้ ห้ามปล่อยมือ — เสียงพัดลมกำลังล่อบางอย่างเข้ามาใกล้",
+    () => state.offlineCams.length > 0,
+    () => handleAction({ type: "rebootCams" })
+  );
+  bindHoldAction(
+    $("btn-breaker"), 2400,
+    "⚡ กำลังรีเซ็ตเบรกเกอร์ไฟ...", "กดค้างไว้ ห้ามปล่อยมือ — อย่าหันไปข้างหลัง",
+    () => state.breakerCooldown[myRole] <= 0,
+    () => handleAction({ type: "breakerReset", role: myRole })
+  );
   ["intel", "tunnel", "shrine", "door"].forEach(z => $("hs-" + z).addEventListener("click", () => handleAction({ type: "baseInspect", zone: z })));
 
   function sendChat() {
