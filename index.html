@@ -933,6 +933,8 @@
   const externalSfx = {};
   const externalBuffers = {};
   const SFX_LIST = ["ambient", "tension", "whisper", "cam", "flash", "lure", "door", "gun", "phone", "sting", "scare"];
+  const SPATIAL_SFX = ["whisper", "knock", "breath", "scrape", "step"];
+  const rawSpatialBuffers = {};
   if (location.protocol.startsWith("http")) {
     SFX_LIST.forEach(name => {
       const a = new Audio(`sfx/${name}.mp3`); a.preload = "auto";
@@ -941,11 +943,16 @@
         if (audioUnlocked && !muted && (name === "ambient" || name === "tension")) startBgmLayers();
       };
       a.addEventListener("canplay", onReady, { once: true });
-      if (name === "whisper") {
-        fetch(`sfx/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
-          if (ab) externalBuffers._rawWhisper = ab;
-        }).catch(() => {});
-      }
+    });
+    SPATIAL_SFX.forEach(name => {
+      fetch(`sfx/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
+        if (!ab) return;
+        if (audioCtx) {
+          audioCtx.decodeAudioData(ab.slice(0)).then(buf => { externalBuffers[name] = buf; }).catch(() => {});
+        } else {
+          rawSpatialBuffers[name] = ab;
+        }
+      }).catch(() => {});
     });
   }
   function startBgmLayers() {
@@ -1036,9 +1043,14 @@
       o1.start(); o2.start();
     }
     if (audioCtx.state === "suspended") audioCtx.resume();
-    if (externalBuffers._rawWhisper && !externalBuffers.whisper && audioCtx) {
-      const raw = externalBuffers._rawWhisper; externalBuffers._rawWhisper = null;
-      audioCtx.decodeAudioData(raw.slice(0)).then(buf => { externalBuffers.whisper = buf; }).catch(() => {});
+    if (audioCtx) {
+      Object.keys(rawSpatialBuffers).forEach(k => {
+        const raw = rawSpatialBuffers[k];
+        if (raw && !externalBuffers[k]) {
+          delete rawSpatialBuffers[k];
+          audioCtx.decodeAudioData(raw.slice(0)).then(buf => { externalBuffers[k] = buf; }).catch(() => {});
+        }
+      });
     }
   }
   ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, () => { if (!audioUnlocked) ensureAudio(); }, { once: true }));
@@ -1057,6 +1069,13 @@
     const dest = panner || audioCtx.destination;
     if (panner) { panner.pan.value = Math.max(-1, Math.min(1, pan)); panner.connect(audioCtx.destination); }
 
+    if (externalBuffers[kind]) {
+      const src = audioCtx.createBufferSource(); src.buffer = externalBuffers[kind];
+      const g = audioCtx.createGain();
+      g.gain.value = kind === "whisper" ? 0.45 : (kind === "breath" ? 0.62 : (kind === "knock" ? 0.78 : 0.68));
+      src.connect(g); g.connect(dest); src.start(now);
+      return;
+    }
     if (kind === "knock") {
       [0, 0.24, 0.5].forEach(off => {
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
