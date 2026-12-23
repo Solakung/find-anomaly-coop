@@ -1010,7 +1010,7 @@
       try { externalSfx.ambient.volume = Math.min(0.36, externalSfx.ambient.volume + 0.04); } catch (_) {}
     }
     let danger = 0;
-    if (state && state.phase === "playing") {
+    if (state && state.phase === "playing" && state.timeSec >= (state.graceSec || 0)) {
       const list = Object.values(state.anomalies || {});
       const maxP = list.reduce((m, a) => Math.max(m, a.progress || 0), 0);
       const enraged = list.some(a => a.anger > 0);
@@ -1365,9 +1365,11 @@
     markSeen(Object.keys(anomalies));
 
     const cluePair = MIMIC_CLUES[Math.floor(Math.random() * MIMIC_CLUES.length)];
+    const graceSec = isPractice ? 0 : ((nightNum >= 6 || difficulty === "hard" || difficulty === "hell") ? 10 : 18);
     return {
       phase: "playing", night: nightNum, difficulty, isPractice,
-      timeSec: 0, durationSec: isPractice ? 300 : cfg.duration + (nightNum - 1) * 15,
+      timeSec: 0, durationSec: isPractice ? 300 : cfg.duration + 15 + (nightNum - 1) * 15,
+      graceSec, graceEnded: isPractice,
       power: { cam: 100, door: 100, base: 100 },
       breakerCooldown: { cam: 0, door: 0, base: 0 },
       currentCam: 0,
@@ -1712,6 +1714,15 @@
     if (state.reloading > 0) { state.reloading = Math.max(0, state.reloading - dt); if (state.reloading === 0) state.ammo = 6; }
     ["cam", "door", "base"].forEach(r => { if (state.breakerCooldown[r] > 0) state.breakerCooldown[r] = Math.max(0, state.breakerCooldown[r] - dt); });
     if (state.routeCooldown > 0) state.routeCooldown = Math.max(0, state.routeCooldown - dt);
+    if (state.timeSec < (state.graceSec || 0)) {
+      updateTensionAudio();
+      renderAll(); broadcastState();
+      return;
+    }
+    if (!state.graceEnded) {
+      state.graceEnded = true;
+      playSpatialSfx("whisper", (Math.random() < 0.5 ? -0.8 : 0.8));
+    }
     updateTensionAudio();
     if (tickCount > 10 && tickCount % 44 === 0 && Math.random() < 0.65) {
       playSpatialSfx("whisper", (Math.random() * 1.7 - 0.85));
@@ -1995,8 +2006,9 @@
       if (state.power.cam <= 0) vpImg.classList.add("power-out");
       const camOffline = state.offlineCams.includes(c.id);
       $("no-signal-box").style.display = camOffline ? "flex" : "none";
+      const inGrace = state.timeSec < (state.graceSec || 0);
       const BLIND_CCTV = new Set(["kage", "kaori"]);
-      const ghostsHere = camOffline ? [] : Object.values(state.anomalies).filter(a => a.cam === c.id && a.progress >= 10 && !BLIND_CCTV.has(a.id));
+      const ghostsHere = (camOffline || inGrace) ? [] : Object.values(state.anomalies).filter(a => a.cam === c.id && a.progress >= 10 && !BLIND_CCTV.has(a.id));
       if (!camOffline && state.power.cam > 0 && c.id === 7 && state.baseVentThreat) {
         targetSrc = SCENE_IMG[state.baseVentThreat] || SCENE_IMG.kumo;
         vpImg.classList.add("ghost-present");
@@ -2089,7 +2101,7 @@
         baseSrc = SCENE_IMG[state.baseVentThreat] || SCENE_IMG.kumo;
         vpImg.classList.add("ghost-present");
         cctvThreatLevel = 0.88;
-      } else if (t && t.progress >= 20 && state.power.base > 0) {
+      } else if (state.timeSec >= (state.graceSec || 0) && t && t.progress >= 20 && state.power.base > 0) {
         const prox = Math.min(1, t.progress / 100);
         baseSrc = SCENE_IMG.tsumi;
         vpImg.style.transform = `scale(${(1 + prox * 0.11).toFixed(3)})`;
